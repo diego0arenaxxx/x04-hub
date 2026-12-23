@@ -33,7 +33,13 @@ function T.apply(name)
 	for _, fn in ipairs(T.listeners) do pcall(fn, T.c) end
 end
 
-function T.on(fn) table.insert(T.listeners, fn) end
+function T.on(fn)
+	table.insert(T.listeners, fn)
+	return function()
+		local i = table.find(T.listeners, fn)
+		if i then table.remove(T.listeners, i) end
+	end
+end
 
 T.font = Enum.Font.Gotham
 T.semi = Enum.Font.GothamMedium

@@ -7,6 +7,12 @@ end
 function S.render(name, fn, p) add("render", name, fn, p) end
 function S.heartbeat(name, fn, p) add("heartbeat", name, fn, p) end
 
+function S.remove(name)
+	for i = #S.jobs, 1, -1 do
+		if S.jobs[i].name == name then table.remove(S.jobs, i) end
+	end
+end
+
 local function run(kind)
 	local list = {}
 	for _, j in ipairs(S.jobs) do

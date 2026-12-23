@@ -2,7 +2,7 @@ local U = __import("core/util")
 local Features = __import("core/features")
 local Scheduler = __import("core/scheduler")
 
-local cfg, noClip
+local cfg, noClip, savedJump
 
 local function restoreNoclip()
 	if not U.myChar() then return end
@@ -24,6 +24,10 @@ return Features.add({
 	},
 	start = function(c)
 		cfg = c
+		local hum0 = U.myHum()
+		if hum0 and not savedJump then
+			savedJump = { hum0.JumpPower, hum0.UseJumpPower }
+		end
 		noClip = U.UIS.InputBegan:Connect(function(i)
 			if cfg.infjump and i.KeyCode == Enum.KeyCode.Space then
 				local hum = U.myHum()
@@ -53,7 +57,14 @@ return Features.add({
 	stop = function()
 		if noClip then noClip:Disconnect(); noClip = nil end
 		restoreNoclip()
+		Scheduler.remove("player")
 		local hum = U.myHum()
-		if hum then hum.WalkSpeed = 16 end
+		if hum then
+			hum.WalkSpeed = 16
+			if savedJump then
+				pcall(function() hum.UseJumpPower = savedJump[2] end)
+				hum.JumpPower = savedJump[1]
+			end
+		end
 	end,
 })

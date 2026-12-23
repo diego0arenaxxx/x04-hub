@@ -4,7 +4,7 @@ local BASE = env.X04Base or "https://raw.githubusercontent.com/diego0arenaxxx/x0
 local LOCAL = env.X04Local
 
 local MODULES = {
-	"combat/aim", "combat/gunmods", "combat/silent", "combat/targetui", "combat/tracer",
+	"combat/aim", "combat/gunmods", "combat/shothook", "combat/silent", "combat/targetui", "combat/tracer",
 	"core/config", "core/features", "core/keys", "core/maid", "core/scheduler", "core/state", "core/util",
 	"menu/hud", "menu/settings",
 	"misc/player", "misc/teleport", "misc/world",

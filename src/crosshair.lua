@@ -2,7 +2,7 @@ local U = __import("core/util")
 local Features = __import("core/features")
 local Theme = __import("ui/theme")
 
-local cfg, holder
+local cfg, holder, offTheme
 
 local function draw()
 	holder:ClearAllChildren()
@@ -36,10 +36,12 @@ return Features.add({
 		local gui = U.new("ScreenGui", { Name = "x04Crosshair", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 100 }, U.LP.PlayerGui)
 		holder = U.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, Parent = gui })
 		draw()
-		Theme.on(draw)
+		offTheme = Theme.on(draw)
 	end,
 	stop = function()
+		if offTheme then offTheme(); offTheme = nil end
 		local g = U.LP.PlayerGui:FindFirstChild("x04Crosshair")
 		if g then g:Destroy() end
+		holder = nil
 	end,
 })

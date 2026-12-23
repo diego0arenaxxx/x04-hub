@@ -1,6 +1,8 @@
 local U = __import("core/util")
 local Features = __import("core/features")
 local State = __import("core/state")
+local Config = __import("core/config")
+local Controls = __import("ui/controls")
 
 local function tp(cf)
 	local root = U.myRoot()
@@ -18,8 +20,7 @@ return Features.add({
 	settings = {
 		{ key = "target", type = "choice", name = "Jugador", options = { "Ninguno" }, default = "Ninguno", onChanged = function() end },
 		{ type = "button", name = "Ir al jugador", onClick = function()
-			local name = require and nil
-			local chosen = Features.byId.teleport.cfg.target
+			local chosen = Config.get("teleport", "target")
 			for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
 				if p.Name == chosen and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
 					tp(p.Character.HumanoidRootPart.CFrame)
@@ -41,6 +42,9 @@ return Features.add({
 			local list = { "Ninguno" }
 			for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
 				if p ~= U.LP then table.insert(list, p.Name) end
+			end
+			for _, c in ipairs(Controls.registry.teleport or {}) do
+				if c.SetOptions then pcall(c.SetOptions, list) end
 			end
 			State.notify("Lista: " .. #list - 1 .. " jugadores", "good", 2)
 		end },

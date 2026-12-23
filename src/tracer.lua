@@ -1,7 +1,8 @@
 local U = __import("core/util")
 local Features = __import("core/features")
+local ShotHook = __import("combat/shothook")
 
-local cfg, mt, old
+local cfg, unsub
 
 local function draw(from, to, color, life)
 	local a0 = Instance.new("Attachment"); a0.WorldPosition = from
@@ -31,25 +32,19 @@ return Features.add({
 	},
 	start = function(c)
 		cfg = c
-		local cam = workspace.CurrentCamera
-		mt = getrawmetatable(game)
-		old = mt.__namecall
-		setreadonly(mt, false)
-		mt.__namecall = function(self, ...)
-			if cfg.enabled and getnamecallmethod() == "FireServer" and self:IsA("RemoteEvent") then
-				local char = U.myChar()
-				local tool = char and char:FindFirstChildWhichIsA("Tool")
-				local from = (tool and tool:FindFirstChild("Handle") and tool.Handle.Position) or (char and char:FindFirstChild("Head") and char.Head.Position)
-				if from then
-					local res = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 3000, U.ray({ char }))
-					draw(from, res and res.Position or (cam.CFrame.Position + cam.CFrame.LookVector * 500), cfg.color, cfg.life)
-				end
+		unsub = ShotHook.on(function(_, _, m)
+			if m ~= "FireServer" then return end
+			local char = U.myChar()
+			local tool = char and char:FindFirstChildWhichIsA("Tool")
+			local from = (tool and tool:FindFirstChild("Handle") and tool.Handle.Position) or (char and char:FindFirstChild("Head") and char.Head.Position)
+			if from then
+				local cam = workspace.CurrentCamera
+				local res = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 3000, U.ray({ char }))
+				draw(from, res and res.Position or (cam.CFrame.Position + cam.CFrame.LookVector * 500), cfg.color, cfg.life)
 			end
-			return old(self, ...)
-		end
-		setreadonly(mt, true)
+		end)
 	end,
 	stop = function()
-		if mt then setreadonly(mt, false); mt.__namecall = old; setreadonly(mt, true) end
+		if unsub then unsub(); unsub = nil end
 	end,
 })

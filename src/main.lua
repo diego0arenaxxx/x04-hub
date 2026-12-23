@@ -54,7 +54,7 @@ win.maid:give(U.UIS.InputBegan:Connect(function(i, gpe)
 	if gpe then return end
 	for _, f in ipairs(Features.list) do
 		local hk = Config.get(f.id, "hotkey")
-		if hk and Keys.matches(i, hk) and f.toggle ~= false then
+		if hk and Keys.matches(i, hk) and f.toggle ~= false and not f.hold then
 			local on = not Config.get(f.id, "enabled")
 			Features.setEnabled(f.id, on)
 			win:notify(f.name .. (on and " activado" or " desactivado"), on and "good" or "warn", 1.5)

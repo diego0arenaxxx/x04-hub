@@ -3,7 +3,8 @@ local Features = __import("core/features")
 local Scheduler = __import("core/scheduler")
 local Theme = __import("ui/theme")
 
-local cfg, gui, entries = nil, nil, {}
+local cfg, gui, offTheme = nil, nil, nil
+local entries = {}
 
 local function clear(p)
 	local e = entries[p]
@@ -11,6 +12,7 @@ local function clear(p)
 		for _, i in ipairs(e) do pcall(function() i:Destroy() end) end
 		entries[p] = nil
 	end
+	Scheduler.remove("esp_" .. p.Name)
 end
 
 local function add(p)
@@ -57,7 +59,7 @@ return Features.add({
 		end
 		scan()
 		Scheduler.heartbeat("esp_scan", scan, 90)
-		Theme.on(function(c2)
+		offTheme = Theme.on(function(c2)
 			for _, e in pairs(entries) do
 				e[1].FillColor = c2.accent
 				e[1].OutlineColor = c2.accent2
@@ -65,7 +67,9 @@ return Features.add({
 		end)
 	end,
 	stop = function()
+		if offTheme then offTheme(); offTheme = nil end
 		for p in pairs(entries) do clear(p) end
+		Scheduler.remove("esp_scan")
 		if gui then gui:Destroy(); gui = nil end
 	end,
 })

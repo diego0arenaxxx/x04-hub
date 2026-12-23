@@ -64,6 +64,7 @@ return Features.add({
 		end, 65)
 	end,
 	stop = function()
+		Scheduler.remove("skin")
 		if trail then trail:Destroy(); trail = nil end
 		if light then light:Destroy(); light = nil end
 	end,

@@ -54,6 +54,7 @@ return Features.add({
 		end, 40)
 	end,
 	stop = function()
+		Scheduler.remove("vdrive")
 		if boost then boost:Destroy(); boost = nil end
 		if seat and saved then
 			pcall(function() seat.MaxSpeed, seat.Torque, seat.TurnSpeed = saved[1], saved[2], saved[3] end)

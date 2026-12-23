@@ -4,15 +4,15 @@ local Scheduler = __import("core/scheduler")
 local State = __import("core/state")
 local Theme = __import("ui/theme")
 
-local cfg, conn
+local cfg
 
-local function pick(fov, maxDist, wallCheck, mode)
+local function pick(fov, maxDist, wallCheck)
 	local cam = workspace.CurrentCamera
 	local center = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
 	local radius = math.tan(math.rad(fov * 0.5)) / math.tan(math.rad(cam.FieldOfView * 0.5)) * cam.ViewportSize.Y * 0.5
 	local best, bestD, bestPart
 	local myChar = U.myChar()
-	for _, p in ipairs(U.LP:GetService("Players"):GetPlayers()) do
+	for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
 		if p ~= U.LP and p.Character then
 			local hum = p.Character:FindFirstChildOfClass("Humanoid")
 			local part = p.Character:FindFirstChild("Head") or p.Character:FindFirstChild("HumanoidRootPart")
@@ -37,7 +37,8 @@ end
 
 return Features.add({
 	id = "aim", page = "combat", section = "Aim", name = "Aimbot", default = false,
-	desc = "Apunta y pulsa la tecla para fijar la cámara",
+	hold = true,
+	desc = "Mantén pulsada la tecla (o clic derecho) para fijar la cámara",
 	settings = {
 		{ key = "hotkey", type = "keybind", name = "Tecla", default = "E" },
 		{ key = "fov", type = "slider", name = "FOV", min = 5, max = 180, step = 1, suffix = "°", default = 35 },
@@ -50,22 +51,20 @@ return Features.add({
 	},
 	start = function(c)
 		cfg = c
-		local circle = U.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Visible = false, Parent = U.LP.PlayerGui:WaitForChild("x04HubGui") })
-		circle.Name = "AimCircle"
-		circle.Parent = nil
-		local gui = U.new("ScreenGui", { Name = "x04AimFov", ResetOnSpawn = false, IgnoreUIInset = true }, U.LP.PlayerGui)
-		circle.Parent = gui
+		local gui = U.new("ScreenGui", { Name = "x04AimFov", ResetOnSpawn = false, IgnoreGuiInset = true }, U.LP.PlayerGui)
+		local circle = U.new("Frame", { Name = "AimCircle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Visible = false, Parent = gui })
 		local st = U.stroke(Theme.c.accent2, 1.4, 0.3); st.Parent = circle
 		U.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, circle)
 
 		Scheduler.render("aim", function()
-			local active = cfg.enabled and (U.UIS:IsKeyDown(cfg.hotkey) or U.UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2))
+			local key = Enum.KeyCode[cfg.hotkey]
+			local active = cfg.enabled and ((key and U.UIS:IsKeyDown(key)) or U.UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2))
 			local cam = workspace.CurrentCamera
 			local target, part = active and pick(cfg.fov, cfg.maxDist, cfg.wall) or nil
 			State.aimTarget = target and { pos = target, part = part } or nil
 
 			if cfg.circle then
-				local r = math.tan(math.rad(cfg.fov * 0.5)) / math.tan(math.rad(cam.FieldOfView * 0.5)) * cam.ViewportSize.Y
+				local r = math.tan(math.rad(cfg.fov * 0.5)) / math.tan(math.rad(cam.FieldOfView * 0.5)) * cam.ViewportSize.Y * 0.5
 				circle.Visible = true
 				circle.Size = UDim2.fromOffset(r * 2, r * 2)
 				st.Color = Theme.c.accent2
@@ -87,6 +86,7 @@ return Features.add({
 	end,
 	stop = function()
 		State.aimTarget = nil
+		Scheduler.remove("aim")
 		local gui = U.LP.PlayerGui:FindFirstChild("x04AimFov")
 		if gui then gui:Destroy() end
 	end,

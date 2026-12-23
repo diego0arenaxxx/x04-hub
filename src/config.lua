@@ -20,6 +20,11 @@ function C.on(id, key, fn)
 	local k = id .. "/" .. key
 	C.events[k] = C.events[k] or {}
 	table.insert(C.events[k], fn)
+	return function()
+		local list = C.events[k]
+		local i = list and table.find(list, fn)
+		if i then table.remove(list, i) end
+	end
 end
 
 function C.snapshot() return U.Http:JSONEncode(C.data) end

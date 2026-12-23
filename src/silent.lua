@@ -30,11 +30,12 @@ end
 
 return Features.add({
 	id = "silent", page = "combat", section = "Aim", name = "Silent Aim",
-	desc = "Redirige mouse.Hit al objetivo sin mover la cámara",
+	desc = "Redirige mouse.Hit al objetivo sin mover la cámara · también quita la dispersión",
 	settings = {
 		{ key = "fov", type = "slider", name = "FOV", min = 5, max = 180, step = 1, suffix = "°", default = 45 },
 		{ key = "team", type = "toggle", name = "Ignorar equipo" },
 		{ key = "mode", type = "choice", name = "Modo", options = { "Siempre", "Solo al disparar" }, default = "Solo al disparar" },
+		{ key = "nospread", type = "toggle", name = "Sin dispersión", default = true },
 	},
 	start = function(c)
 		cfg = c
@@ -44,17 +45,31 @@ return Features.add({
 		end, 15)
 
 		local mouse = U.LP:GetMouse()
-		local old
-		old = hookmetamethod(game, "__index", function(self, key)
-			if self == mouse and State.silentTarget then
-				if key == "Hit" then return CFrame.lookAt(workspace.CurrentCamera.CFrame.Position, State.silentTarget) end
-				if key == "Target" then return nil end
+		local original
+		original = hookmetamethod(game, "__index", function(self, key)
+			if self == mouse and cfg.enabled then
+				if key == "Hit" then
+					if State.silentTarget then
+						return CFrame.lookAt(workspace.CurrentCamera.CFrame.Position, State.silentTarget)
+					end
+					if cfg.nospread then
+						local cam = workspace.CurrentCamera
+						local res = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 3000, U.ray({ U.myChar() }))
+						if res then return CFrame.lookAt(cam.CFrame.Position, res.Position) end
+					end
+				end
+				if key == "Target" and State.silentTarget then return nil end
 			end
-			return old(self, key)
+			return original(self, key)
 		end)
-		hook = old
+		hook = original
 	end,
 	stop = function()
 		State.silentTarget = nil
+		Scheduler.remove("silent")
+		if hook then
+			pcall(hookmetamethod, game, "__index", hook)
+			hook = nil
+		end
 	end,
 })

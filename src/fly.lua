@@ -2,7 +2,14 @@ local U = __import("core/util")
 local Features = __import("core/features")
 local Scheduler = __import("core/scheduler")
 
-local cfg, bv, bg, seat
+local cfg, bv, bg, seat, saved
+
+local function restoreSeat()
+	if seat and saved then
+		pcall(function() seat.MaxSpeed, seat.Torque = saved[1], saved[2] end)
+	end
+	seat, saved = nil, nil
+end
 
 return Features.add({
 	id = "vfly", page = "vehicle", section = "Conducción", name = "Volar vehículo",
@@ -18,12 +25,14 @@ return Features.add({
 			if not (s and s:IsA("VehicleSeat")) then
 				if bv then bv:Destroy(); bv = nil end
 				if bg then bg:Destroy(); bg = nil end
-				seat = nil
+				restoreSeat()
 				return
 			end
 			local assembly = s.AssemblyRootPart or s
 			if seat ~= s then
-				seat = s
+				restoreSeat()
+				seat, saved = s, { s.MaxSpeed, s.Torque }
+				s.MaxSpeed, s.Torque = 0, 0
 				bv = Instance.new("BodyVelocity")
 				bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
 				bv.Parent = assembly
@@ -47,6 +56,7 @@ return Features.add({
 	stop = function()
 		if bv then bv:Destroy(); bv = nil end
 		if bg then bg:Destroy(); bg = nil end
-		seat = nil
+		restoreSeat()
+		Scheduler.remove("vfly")
 	end,
 })

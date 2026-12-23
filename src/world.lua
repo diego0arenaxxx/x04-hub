@@ -31,6 +31,7 @@ return Features.add({
 		end, 95)
 	end,
 	stop = function()
+		Scheduler.remove("world")
 		if saved then
 			light.Brightness, light.FogEnd, light.ClockTime, light.Ambient, light.OutdoorAmbient = table.unpack(saved)
 		end
