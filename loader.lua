@@ -47,10 +47,23 @@ local function httpGet(url)
 	return game:HttpGet(url)
 end
 
+local function looksBroken(src)
+	local head = src:sub(1, 24):lower()
+	return src:find("^404") ~= nil or head:find("<!doctype") ~= nil or head:find("<html") ~= nil
+end
+
 local function fetch(name)
 	local path = "src/" .. name .. ".lua"
 	if LOCAL then return readfile(LOCAL .. path) end
-	return httpGet(BASE .. path .. "?t=" .. os.time())
+	local ok, src = pcall(httpGet, BASE .. path .. "?t=" .. os.time())
+	if ok and type(src) == "string" and #src > 0 and not looksBroken(src) then return src end
+	-- fallback: repos con los .lua planos dentro de src/ (sin subcarpetas)
+	local flat = "src/" .. (name:match("([^/]+)$") or name) .. ".lua"
+	if flat ~= path then
+		local ok2, src2 = pcall(httpGet, BASE .. flat .. "?t=" .. os.time())
+		if ok2 and type(src2) == "string" and #src2 > 0 and not looksBroken(src2) then return src2 end
+	end
+	error("no encontrado en el repo: " .. path .. (flat ~= path and (" ni " .. flat) or ""), 0)
 end
 
 local function req(name)
@@ -65,16 +78,21 @@ local function req(name)
 	return cache[name]
 end
 
-local pending, failed = #MODULES, nil
+local pending, failed = #MODULES, {}
 for _, name in ipairs(MODULES) do
 	task.spawn(function()
 		local ok, res = pcall(fetch, name)
-		if ok and type(res) == "string" then sources[name] = res else failed = failed or (name .. ": " .. tostring(res)) end
+		if ok and type(res) == "string" then sources[name] = res else table.insert(failed, name .. ": " .. tostring(res)) end
 		pending = pending - 1
 	end)
 end
 local t0 = os.clock()
 while pending > 0 and os.clock() - t0 < 60 do task.wait() end
-assert(not failed and pending == 0, "fallo al cargar " .. tostring(failed or "(timeout)"))
+if #failed > 0 then
+	local shown = {}
+	for i = 1, math.min(#failed, 12) do shown[i] = failed[i] end
+	error("[x04] módulos que no se pudieron bajar (" .. #failed .. "): " .. table.concat(shown, " | ") .. (#failed > 12 and " ..." or ""), 0)
+end
+assert(pending == 0, "[x04] timeout descargando módulos")
 
 return req("main")
